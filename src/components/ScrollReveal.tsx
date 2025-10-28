@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
-
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
+
+type ValidTag = keyof JSX.IntrinsicElements;
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -13,10 +14,15 @@ interface ScrollRevealProps {
   baseOpacity?: number;
   baseRotation?: number;
   blurStrength?: number;
-  containerClassName?: string;
-  textClassName?: string;
+
+  className?: string;          // wrapper classes
+  containerClassName?: string; // backward compat
+  textClassName?: string;      // inner <p> classes
+
   rotationEnd?: string;
   wordAnimationEnd?: string;
+
+  as?: ValidTag;               // 'div' | 'h2' | ...
 }
 
 const ScrollReveal: React.FC<ScrollRevealProps> = ({
@@ -26,91 +32,99 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
   baseOpacity = 0.1,
   baseRotation = 3,
   blurStrength = 4,
+
+  className = "",
   containerClassName = "",
   textClassName = "",
+
   rotationEnd = "bottom bottom",
   wordAnimationEnd = "bottom bottom",
-}) => {
-  const containerRef = useRef<HTMLHeadingElement>(null);
 
-  const splitText = useMemo(() => {
-    const text = typeof children === "string" ? children : "";
-    return text.split(/(\s+)/).map((word, index) => {
-      if (word.match(/^\s+$/)) return word;
-      return (
-        <span className="inline-block word" key={index}>
-          {word}
-        </span>
-      );
-    });
+  // 👇 ép literal để khỏi widen thành string
+  as = "h2" as ValidTag,
+}) => {
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  const content = useMemo(() => {
+    if (typeof children === "string") {
+      return children.split(/(\s+)/).map((chunk, i) => {
+        if (/^\s+$/.test(chunk)) return chunk;
+        return (
+          <span className="inline-block word" key={i}>
+            {chunk}
+          </span>
+        );
+      });
+    }
+    return <span className="inline-block word">{children}</span>;
   }, [children]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const scroller =
-      scrollContainerRef && scrollContainerRef.current
-        ? scrollContainerRef.current
-        : window;
+    const scroller: HTMLElement | Window =
+      scrollContainerRef?.current ?? window;
 
-    gsap.fromTo(
-      el,
-      { transformOrigin: "0% 50%", rotate: baseRotation },
-      {
-        ease: "none",
-        rotate: 0,
-        scrollTrigger: {
-          trigger: el,
-          scroller,
-          start: "top bottom",
-          end: rotationEnd,
-          scrub: true,
-        },
-      }
-    );
-
-    const wordElements = el.querySelectorAll<HTMLElement>(".word");
-
-    gsap.fromTo(
-      wordElements,
-      { opacity: baseOpacity, willChange: "opacity" },
-      {
-        ease: "none",
-        opacity: 1,
-        stagger: 0.05,
-        scrollTrigger: {
-          trigger: el,
-          scroller,
-          start: "top bottom-=20%",
-          end: wordAnimationEnd,
-          scrub: true,
-        },
-      }
-    );
-
-    if (enableBlur) {
+    const ctx = gsap.context(() => {
       gsap.fromTo(
-        wordElements,
-        { filter: `blur(${blurStrength}px)` },
+        el,
+        { transformOrigin: "0% 50%", rotate: baseRotation },
         {
+          rotate: 0,
           ease: "none",
-          filter: "blur(0px)",
-          stagger: 0.05,
           scrollTrigger: {
             trigger: el,
             scroller,
-            start: "top bottom-=20%",
-            end: wordAnimationEnd,
+            start: "top bottom",
+            end: rotationEnd,
             scrub: true,
           },
         }
       );
-    }
 
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
+      const wordEls = el.querySelectorAll<HTMLElement>(".word");
+
+      if (wordEls.length) {
+        gsap.fromTo(
+          wordEls,
+          { opacity: baseOpacity },
+          {
+            opacity: 1,
+            ease: "none",
+            stagger: 0.05,
+            scrollTrigger: {
+              trigger: el,
+              scroller,
+              start: "top bottom-=20%",
+              end: wordAnimationEnd,
+              scrub: true,
+            },
+          }
+        );
+
+        if (enableBlur) {
+          gsap.fromTo(
+            wordEls,
+            { filter: `blur(${blurStrength}px)` },
+            {
+              filter: "blur(0px)",
+              ease: "none",
+              stagger: 0.05,
+              scrollTrigger: {
+                trigger: el,
+                scroller,
+                start: "top bottom-=20%",
+                end: wordAnimationEnd,
+                scrub: true,
+              },
+            }
+          );
+        }
+      }
+    }, containerRef);
+
+    return () => ctx.revert();
   }, [
     scrollContainerRef,
     enableBlur,
@@ -121,14 +135,16 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
     blurStrength,
   ]);
 
-  return (
-    <h2 ref={containerRef} className={`my-5 ${containerClassName}`}>
-      <p
-        className={`text-[clamp(1rem,2.8vw,3rem)] leading-[1.5] font-semibold ${textClassName}`}
-      >
-        {splitText}
-      </p>
-    </h2>
+  // 👇 cast chuẩn trước khi createElement
+  const tag = (as ?? "h2") as ValidTag;
+  const wrapperClass = `my-5 ${containerClassName} ${className}`.trim();
+
+  return React.createElement(
+    tag,
+    { ref: containerRef as any, className: wrapperClass } as any,
+    <p className={`text-[clamp(1rem,2.8vw,3rem)] leading-[1.5] font-semibold ${textClassName}`}>
+      {content}
+    </p>
   );
 };
 

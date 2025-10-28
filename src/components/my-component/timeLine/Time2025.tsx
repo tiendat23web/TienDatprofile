@@ -7,6 +7,7 @@ function Time2025() {
         <ScrollReveal className="text-2xl lg:text-3xl font-bold">
           Hoàn thiện portfolio • Nâng kỹ năng UI/UX
         </ScrollReveal>
+
         <ScrollReveal className="text-base lg:text-lg leading-7 text-slate-200">
           Tập trung refactor code, chuẩn hóa component, tối ưu hiệu năng.
           Hoàn thiện portfolio cá nhân, bổ sung mô tả dự án & liên hệ.
@@ -18,9 +19,11 @@ function Time2025() {
           • <span className="text-white font-semibold">DatJob</span> (WordPress, HTML, CSS, JS):
           Demo nền tảng tìm việc và đăng tin tuyển dụng, có lọc theo ngành nghề/vị trí và trải nghiệm mobile tốt.
         </ScrollReveal>
+
         <ScrollReveal className="text-sm">
           • Tiếp tục tối ưu các dự án cũ: cải thiện Lighthouse, ảnh, lazy-load, bundle nhỏ gọn.
         </ScrollReveal>
+
         <ScrollReveal className="text-sm">
           • Hướng tới mở rộng stack (React/Tailwind/Framer Motion) cho các module landing & dashboard.
         </ScrollReveal>
