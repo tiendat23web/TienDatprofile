@@ -283,7 +283,7 @@ const cards = [
     src: LangdingPage,
     ctaText: "View",
     ctaLink: "https://react-framer-motion-hcsa.vercel.app",
-    gitLink: "https://github.com/PhanNgocQuocVan/reactFramerMotion",
+    gitLink: "https://github.com/tiendat23web/FramerMotion",
     content: () => (
       <p>
         Trang landing page responsive sử dụng React, TailwindCSS và Framer Motion, thiết kế hiện đại, hiệu ứng mượt và tương tác trực quan.
